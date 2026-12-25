@@ -71,6 +71,7 @@ async function load(title,source,get){
   series=rows;result=view(run);past=false
   $('result').hidden=false;$('export').disabled=false
   $('title').textContent=title
+  window.dispatchEvent(new CustomEvent('article',{detail:source==='Local CSV'?null:title}))
   $('source').textContent=source+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]
   $('status').textContent=''
   render()
