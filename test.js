@@ -63,3 +63,14 @@ assert.throws(()=>csv(['date,views',...pages.Mumbai.slice(0,10),...pages.Mumbai.
 assert.throws(()=>csv(realCsv.replace('2024-01-01','2024-02-31')),/Invalid or future/)
 assert.deepEqual(csv(['date,views',...sample.slice().reverse()].join('\n')),sample)
 console.log('Full CSV forecast parity, duplicate, gap, invalid date and sort checks passed')
+
+import {csvFilename} from './dist/traffic.js'
+const instant=Date.UTC(2026,11,25,12,30)
+const punjab=csvFilename('Punjab','forecast-auto',instant)
+assert.equal(punjab,'punjab-forecast-auto-2026-12-25T12-30-00-000Z.csv')
+assert.notEqual(csvFilename('Punjab','forecast-auto',instant),punjab)
+assert.match(csvFilename('Punjab, India','backtest-ridge'),/^punjab-india-backtest-ridge-/)
+assert.match(csvFilename('My Sales.CSV','forecast-trees'),/^my-sales-forecast-trees-/)
+assert.match(csvFilename('पंजाब','forecast-auto'),/^पंजाब-forecast-auto-/)
+assert.match(csvFilename('///','sample'),/^traffic-sample-/)
+console.log('Descriptive and unique CSV filename tests passed')
