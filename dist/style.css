@@ -10,3 +10,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 .compare{margin-top:18px}.compare p,dialog p{margin:12px 0;line-height:1.6}.bar{display:grid;grid-template-columns:135px 1fr 85px;gap:14px;align-items:center;margin:12px 0;font-size:14px}.bar div{border-radius:6px;background:#eef2f0}.bar i{display:block;background:#7153cf;height:11px;border-radius:6px}.bar+.bar i{background:#738e85}dialog{width:min(510px,94%);border:0;border-radius:17px;padding:26px;color:inherit}dialog::backdrop{background:#10251f75}.close{float:right;padding:7px 12px}pre{background:#edf3ef;padding:16px;border-radius:10px}input[type=file]{max-width:100%}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stats div{padding:0 7%}}
 @media(max-width:600px){nav{height:62px;gap:4px}strong{font-size:18px;gap:6px}strong svg{width:26px}nav button{font-size:12px;padding:7px}main{padding-top:20px}form{flex-wrap:wrap}#query{flex-basis:100%}form button{flex:1}.stats{grid-template-columns:1fr 1fr;padding:16px 0}.stats div:last-child{grid-column:1/3;border:0;border-top:1px solid #ffffff33;margin-top:12px;padding:10px 4% 0}.stats div:last-child b{display:inline;font-size:17px;margin:0 8px}.stats small{font-size:12px;display:block}section{padding:15px}.legend,#tip{font-size:12px}.tabs button{padding:6px 8px}.bar{grid-template-columns:105px 1fr 50px;gap:7px}}
+.controls,.analysis{display:flex;gap:15px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.controls{font-size:14px}.controls span{color:#526660}.controls button{margin-left:auto}
+select,#limit{font:inherit;background:white;color:var(--ink);border:1px solid var(--edge);padding:10px;border-radius:9px;margin-left:6px}
+#limit{max-width:140px}.analysis{display:grid;grid-template-columns:1.25fr 1fr;align-items:stretch}
+.analysis p{margin:10px 0;color:#526660;font-size:15px}
+#alerts,#scores,#panel{max-height:280px;overflow:auto;margin-bottom:12px}
+#scores td b{color:#17493f}#report{width:min(640px,95%)}td,th{padding-right:6px}
+@media(max-width:850px){.analysis{grid-template-columns:1fr}.controls button{margin-left:0}.analysis table{font-size:13px}}

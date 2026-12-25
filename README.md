@@ -16,23 +16,42 @@ Serve the repository with `python3 -m http.server 8231 --directory dist` and ope
 
 The committed snapshot contains 4,352 article-days from January 1, 2024 through December 23, 2026. Run `python3 refresh.py` with curl installed to replace the snapshot, then rerun the tests. Live searches use a rolling window, so results can differ.
 
-## Model
+## Model selection
 
-A dependency-free JavaScript implementation fits 40 depth-three regression trees to residuals in log1p space. The initial estimator averages the last four same-weekday log counts. Features include lag deviations, weekday, seasonality, rolling level and trend. For target t, the newest observation is t−7. This makes a seven-day forecast possible without feeding predictions back in, but delays the effect of sudden changes on the early horizons.
+Choose Adaptive or pin a method. A module worker trains the candidates off the UI thread. The app falls back to the same computations on the main thread if workers are unavailable.
 
-Each tree uses up to 24 quantile bins per feature, squared-error split selection, a minimum of 12 samples per leaf, regularized leaf means and a 0.075 learning rate. Training and bin fitting start afresh at each weekly cutoff. The final model trains on the entire available history. No external model service is involved.
+| Method | Implementation | Tradeoff |
+| --- | --- | --- |
+| Repeat last week | Copy the previous seven counts | Tracks weekly patterns but repeats spikes |
+| Weekday median | Median of four matching weekdays | Ignores isolated outliers but responds slowly to new levels |
+| Ridge AR | Center the last 14 log1p counts and solve a regularized linear system with seven output columns and penalty 2 | Uses the latest day at every horizon but assumes linear relationships in log space |
+| Boosted trees | 40 histogram regression trees of depth 3 correct a four-week weekday average in log space | Captures nonlinear effects but uses features ending seven days before the target |
 
-## Backtest results
+The tree learner fits quantile bins within each training fold, with at most 24 bins per feature, a minimum of 12 examples per leaf and learning rate 0.075. It uses weekday, annual phase, lag deviations, recent trend and dispersion. Its seven-day lag keeps all features available at prediction time but can delay reaction to sudden changes.
 
-Eight expanding-window folds predict the final 56 days in non-overlapping weeks. Errors below are views per day, measured on the committed snapshot. The baseline predicts each weekday using that weekday's count one week earlier.
+The initial four weekly forecasts establish a selection history. Before each of eight scored weeks, the adaptive selector picks the lowest MAE on the preceding 28 out-of-sample days. Each model trains again on the expanding history. The app makes a fresh choice after the final scored week. The adaptive score measures the policy including model switches. Choosing a fixed method after inspecting its test performance introduces selection bias.
 
-| Article | Model MAE | Baseline MAE | Error reduction |
+## Reproduce the benchmark
+
+Run `npm run benchmark` with Node 22 to regenerate `dist/data/report.json` from the frozen `panel.json`. Run `python3 benchmark.py` only to download the 12 source series again. Upstream revisions may affect results. The four dashboard presets are separate from this benchmark.
+
+Each of 12 articles has 1,088 daily counts. Evaluate three non-overlapping 56-day windows per article ending 336, 168 and 0 days before December 23, 2026. All methods score the same 2,016 daily targets. Pooled MAE weights daily misses equally, so high-volume pages have greater influence. Median gain is the median percentage reduction in MAE across 36 article-periods relative to repeating the prior week.
+
+| Method | Pooled MAE | Wins vs previous week | Median gain |
 | --- | ---: | ---: | ---: |
-| Machine learning | 194.23 | 257.23 | 24.49% |
-| Indian Premier League | 824.02 | 998.57 | 17.48% |
-| Python (programming language) | 368.63 | 476.13 | 22.58% |
-| Mumbai | 194.23 | 181.48 | −7.03% |
+| Boosted trees | 1,045.30 | 27/36 | 9.39% |
+| Adaptive | 1,068.19 | 26/36 | 7.93% |
+| Ridge AR | 1,095.24 | 33/36 | 12.70% |
+| Weekday median | 1,302.47 | 18/36 | 0.25% |
+| Repeat last week | 1,320.09 | — | — |
 
-The baseline won on Mumbai. Four series over one evaluation period cannot establish performance on another website. The shaded range uses the 46th smallest of 56 absolute log errors. Its nominal 80% level is approximate because errors can be correlated and traffic can shift. News shocks, holidays and campaigns are not explicit inputs.
+Ridge won most often against the baseline. Trees minimized pooled error. The adaptive method can lag after a regime change or choose a recent winner by chance. These are retrospective observations on selected pages. The windows share training history and the pages are not a random sample of websites.
 
-Tests verify data continuity, chronological isolation by altering future observations, baseline alignment, interval validity, CSV parsing and zero-count behavior.
+## Monitoring and planning
+
+- Anomalies compare each of the latest 56 observations against the preceding eight matching weekdays. Flag absolute robust log scores of at least 3.5 using 1.4826 times the median absolute deviation with a 0.12 floor.
+- The level check contrasts the last four weekly mean log1p values against the previous eight. The percentage is the relative change in the geometric mean of views plus one. A two-sided permutation test considers all 495 four-week allocations. Treat p below 0.05 as an exploratory alert because autocorrelation and seasonality can violate exchangeability.
+- Set a daily view limit to see forecast exceedances and days when only the upper range crosses it. Daily pageviews alone cannot determine peak requests per second or server count.
+- The range uses the 46th smallest of the latest 56 absolute log errors. Its nominal 80% coverage is approximate. Campaigns and unforeseen events can invalidate it.
+
+The tests alter future outcomes to verify earlier forecasts, compare a truncated run with the next recorded test week, and exercise invalid CSVs, zero traffic, spikes and sustained shifts.

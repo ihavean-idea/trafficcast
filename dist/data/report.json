@@ -1,0 +1,792 @@
+{
+  "summary": [
+    {
+      "k": "auto",
+      "mae": 1068.186507936508,
+      "wins": 26,
+      "median": 7.933054393305433
+    },
+    {
+      "k": "trees",
+      "mae": 1045.299107142857,
+      "wins": 27,
+      "median": 9.38851903546552
+    },
+    {
+      "k": "ridge",
+      "mae": 1095.2445436507937,
+      "wins": 33,
+      "median": 12.702299610957374
+    },
+    {
+      "k": "median",
+      "mae": 1302.4712301587304,
+      "wins": 18,
+      "median": 0.25460308992740766
+    },
+    {
+      "k": "baseline",
+      "mae": 1320.0912698412699,
+      "wins": 0,
+      "median": 0
+    }
+  ],
+  "runs": [
+    {
+      "name": "Lucknow",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 106.94642857142857,
+        "trees": 138,
+        "ridge": 101.71428571428571,
+        "median": 112.46428571428571,
+        "baseline": 157.375
+      },
+      "choices": [
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Lucknow",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 126.98214285714286,
+        "trees": 135.66071428571428,
+        "ridge": 128.46428571428572,
+        "median": 127.17857142857143,
+        "baseline": 163.71428571428572
+      },
+      "choices": [
+        "median",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "median",
+        "median"
+      ]
+    },
+    {
+      "name": "Lucknow",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 54.285714285714285,
+        "trees": 63.82142857142857,
+        "ridge": 54.285714285714285,
+        "median": 62.214285714285715,
+        "baseline": 72.82142857142857
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "London",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 501.14285714285717,
+        "trees": 596.9107142857143,
+        "ridge": 494.60714285714283,
+        "median": 515.875,
+        "baseline": 606.9285714285714
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "ridge",
+        "median",
+        "ridge"
+      ]
+    },
+    {
+      "name": "London",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 314.85714285714283,
+        "trees": 321.89285714285717,
+        "ridge": 304.69642857142856,
+        "median": 352.57142857142856,
+        "baseline": 349.5892857142857
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "median",
+        "median",
+        "baseline",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "London",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 346.5357142857143,
+        "trees": 339.35714285714283,
+        "ridge": 344.57142857142856,
+        "median": 381.8392857142857,
+        "baseline": 392.5357142857143
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge",
+        "trees",
+        "trees",
+        "median"
+      ]
+    },
+    {
+      "name": "Tokyo",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 436.7142857142857,
+        "trees": 524.3392857142857,
+        "ridge": 351.67857142857144,
+        "median": 528.2857142857143,
+        "baseline": 421.05357142857144
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "median",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Tokyo",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 236.58928571428572,
+        "trees": 212.66071428571428,
+        "ridge": 244.625,
+        "median": 276.51785714285717,
+        "baseline": 246.25
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Tokyo",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 346.57142857142856,
+        "trees": 392.85714285714283,
+        "ridge": 399.73214285714283,
+        "median": 346.57142857142856,
+        "baseline": 485.7142857142857
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "median"
+      ]
+    },
+    {
+      "name": "Cricket",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 1078.142857142857,
+        "trees": 1092.8214285714287,
+        "ridge": 1193.732142857143,
+        "median": 1209.2857142857142,
+        "baseline": 1253.8392857142858
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "trees"
+      ]
+    },
+    {
+      "name": "Cricket",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 1422.2857142857142,
+        "trees": 1419.1607142857142,
+        "ridge": 1515.3035714285713,
+        "median": 1481.1607142857142,
+        "baseline": 1806.732142857143
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "trees",
+        "trees",
+        "trees"
+      ]
+    },
+    {
+      "name": "Cricket",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 434.42857142857144,
+        "trees": 584.3214285714286,
+        "ridge": 444.69642857142856,
+        "median": 426.73214285714283,
+        "baseline": 625.4107142857143
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "median",
+        "ridge",
+        "median",
+        "ridge",
+        "median"
+      ]
+    },
+    {
+      "name": "Football",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 281.8392857142857,
+        "trees": 301.1607142857143,
+        "ridge": 243.17857142857142,
+        "median": 281.73214285714283,
+        "baseline": 258.73214285714283
+      },
+      "choices": [
+        "ridge",
+        "median",
+        "ridge",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "baseline"
+      ]
+    },
+    {
+      "name": "Football",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 788.1964285714286,
+        "trees": 988.2321428571429,
+        "ridge": 747.5535714285714,
+        "median": 1179.9285714285713,
+        "baseline": 776.9107142857143
+      },
+      "choices": [
+        "ridge",
+        "baseline",
+        "ridge",
+        "ridge",
+        "ridge",
+        "baseline",
+        "baseline",
+        "baseline"
+      ]
+    },
+    {
+      "name": "Football",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 115.94642857142857,
+        "trees": 97.03571428571429,
+        "ridge": 94.05357142857143,
+        "median": 122.44642857142857,
+        "baseline": 97.125
+      },
+      "choices": [
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "baseline",
+        "ridge",
+        "trees",
+        "trees"
+      ]
+    },
+    {
+      "name": "Tennis",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 137.26785714285714,
+        "trees": 143.07142857142858,
+        "ridge": 127.01785714285714,
+        "median": 190.33928571428572,
+        "baseline": 145.26785714285714
+      },
+      "choices": [
+        "median",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Tennis",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 346.125,
+        "trees": 295.6607142857143,
+        "ridge": 296.25,
+        "median": 405.92857142857144,
+        "baseline": 363.60714285714283
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "trees",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Tennis",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 93.41071428571429,
+        "trees": 83.5,
+        "ridge": 93.17857142857143,
+        "median": 76.83928571428571,
+        "baseline": 92.71428571428571
+      },
+      "choices": [
+        "baseline",
+        "ridge",
+        "baseline",
+        "trees",
+        "median",
+        "trees",
+        "trees",
+        "median"
+      ]
+    },
+    {
+      "name": "Bitcoin",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 648.8035714285714,
+        "trees": 733.9464285714286,
+        "ridge": 573.7857142857143,
+        "median": 652.875,
+        "baseline": 704.1964285714286
+      },
+      "choices": [
+        "ridge",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Bitcoin",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 716.8214285714286,
+        "trees": 657.6964285714286,
+        "ridge": 651.3928571428571,
+        "median": 816.6071428571429,
+        "baseline": 721.4642857142857
+      },
+      "choices": [
+        "ridge",
+        "baseline",
+        "ridge",
+        "ridge",
+        "trees",
+        "trees",
+        "trees",
+        "trees"
+      ]
+    },
+    {
+      "name": "Bitcoin",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 1251.142857142857,
+        "trees": 1367.7142857142858,
+        "ridge": 1251.142857142857,
+        "median": 1317.5,
+        "baseline": 1682.142857142857
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Earth",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 610.6428571428571,
+        "trees": 650.875,
+        "ridge": 565.1785714285714,
+        "median": 705.7321428571429,
+        "baseline": 631.7857142857143
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "trees",
+        "ridge",
+        "ridge",
+        "baseline",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Earth",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 944.3928571428571,
+        "trees": 931.1071428571429,
+        "ridge": 806.0535714285714,
+        "median": 1478.9642857142858,
+        "baseline": 827.8035714285714
+      },
+      "choices": [
+        "median",
+        "ridge",
+        "ridge",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Earth",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 744.3035714285714,
+        "trees": 728.7678571428571,
+        "ridge": 1007.3214285714286,
+        "median": 731.5,
+        "baseline": 998.6785714285714
+      },
+      "choices": [
+        "trees",
+        "median",
+        "trees",
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge",
+        "trees"
+      ]
+    },
+    {
+      "name": "Photosynthesis",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 326.5892857142857,
+        "trees": 302.17857142857144,
+        "ridge": 286.60714285714283,
+        "median": 375.3392857142857,
+        "baseline": 302.85714285714283
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Photosynthesis",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 160.76785714285714,
+        "trees": 164.28571428571428,
+        "ridge": 135.42857142857142,
+        "median": 307.07142857142856,
+        "baseline": 168.21428571428572
+      },
+      "choices": [
+        "median",
+        "median",
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Photosynthesis",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 329.39285714285717,
+        "trees": 301.9107142857143,
+        "ridge": 291.51785714285717,
+        "median": 321.48214285714283,
+        "baseline": 358.0357142857143
+      },
+      "choices": [
+        "median",
+        "trees",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 353.94642857142856,
+        "trees": 363.92857142857144,
+        "ridge": 343.4107142857143,
+        "median": 420.30357142857144,
+        "baseline": 317.57142857142856
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "ridge",
+        "baseline",
+        "baseline",
+        "baseline",
+        "baseline"
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 331.2142857142857,
+        "trees": 358.8392857142857,
+        "ridge": 323.3392857142857,
+        "median": 392.2142857142857,
+        "baseline": 362.2857142857143
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "ridge",
+        "ridge",
+        "median",
+        "median"
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 298.69642857142856,
+        "trees": 305.8392857142857,
+        "ridge": 264.9642857142857,
+        "median": 288.3392857142857,
+        "baseline": 292.32142857142856
+      },
+      "choices": [
+        "median",
+        "median",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "ridge",
+        "median"
+      ]
+    },
+    {
+      "name": "YouTube",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 4658.285714285715,
+        "trees": 4099.375,
+        "ridge": 4262.339285714285,
+        "median": 4606.696428571428,
+        "baseline": 4795.589285714285
+      },
+      "choices": [
+        "trees",
+        "median",
+        "trees",
+        "median",
+        "median",
+        "ridge",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "YouTube",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 8296.267857142857,
+        "trees": 7698.321428571428,
+        "ridge": 7731.642857142857,
+        "median": 8210.732142857143,
+        "baseline": 10524.19642857143
+      },
+      "choices": [
+        "ridge",
+        "median",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "ridge"
+      ]
+    },
+    {
+      "name": "YouTube",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 6289.321428571428,
+        "trees": 6128.035714285715,
+        "ridge": 5654.392857142857,
+        "median": 5938.375,
+        "baseline": 5863
+      },
+      "choices": [
+        "ridge",
+        "ridge",
+        "ridge",
+        "ridge",
+        "median",
+        "baseline",
+        "ridge",
+        "ridge"
+      ]
+    },
+    {
+      "name": "Christmas",
+      "end": "2026-01-21",
+      "errors": {
+        "auto": 4189.607142857143,
+        "trees": 4189.607142857143,
+        "ridge": 6989.357142857143,
+        "median": 9321.714285714286,
+        "baseline": 9055.125
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees"
+      ]
+    },
+    {
+      "name": "Christmas",
+      "end": "2026-07-08",
+      "errors": {
+        "auto": 78.94642857142857,
+        "trees": 76.57142857142857,
+        "ridge": 88.17857142857143,
+        "median": 93.10714285714286,
+        "baseline": 103.21428571428571
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "ridge",
+        "trees",
+        "trees"
+      ]
+    },
+    {
+      "name": "Christmas",
+      "end": "2026-12-23",
+      "errors": {
+        "auto": 1057.3035714285713,
+        "trees": 841.3035714285714,
+        "ridge": 1023.4107142857143,
+        "median": 2832.5,
+        "baseline": 1498.482142857143
+      },
+      "choices": [
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "trees",
+        "ridge",
+        "ridge"
+      ]
+    }
+  ]
+}

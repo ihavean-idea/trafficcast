@@ -1,5 +1,5 @@
 import pages from './data/pages.js'
-import {analyze,day,iso,sum,csv} from './model.js'
+import {analyze,view,names,day,iso,sum,csv} from './model.js'
 const $=id=>document.getElementById(id)
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1})
 const date=d=>new Date(d).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})
@@ -54,7 +54,7 @@ function render(){
  }):future.map(r=>[date(r.date),fmt(r.value),fmt(r.low)+' – '+fmt(r.high)])
  $('table').innerHTML='<table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  $('verdict').textContent=mae===baseline?'Both methods had the same error.':baseline?'The model’s error was '+fmt(100*Math.abs(1-mae/baseline))+'% '+(mae<baseline?'lower':'higher')+' than repeating the previous week.':'Repeating the previous week was exact.'
- $('bars').innerHTML=[mae,baseline].map((v,i)=>'<div class="bar">'+(i?'Repeat last week':'Boosted trees')+'<div><i style="width:'+100*v/Math.max(mae,baseline,.01)+'%"></i></div>'+fmt(v)+'</div>').join('')
+ diagnostics()
  chart()
 }
 async function load(title,source,get){
@@ -63,8 +63,12 @@ async function load(title,source,get){
  try{
   const rows=await get()
   if(id!==job)return
-  const output=analyze(rows)
-  series=rows;result=output;past=false
+  const output=await train(rows)
+  if(id!==job)return
+  run=output
+  $('method').value='auto'
+  $('limit').value=Math.max(1,...rows.slice(-28).map(r=>r[1]))
+  series=rows;result=view(run);past=false
   $('result').hidden=false;$('export').disabled=false
   $('title').textContent=title
   $('source').textContent=source+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]
@@ -108,7 +112,65 @@ function download(name,lines){
  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}))
  a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-$('export').onclick=()=>past?download('backtest',['date,actual,predicted,previous_week',...result.test.map(r=>[r.date,r.actual,r.value,r.baseline])]):download('forecast',['date,predicted,lower,upper',...result.future.map(r=>[r.date,r.value,r.low,r.high])])
+let run,worker,stop,report
+function train(rows){
+ if(stop)stop()
+ return new Promise((resolve,reject)=>{
+  const fallback=()=>{try{resolve(analyze(rows))}catch(e){reject(e)}}
+  try{worker=new Worker('./worker.js',{type:'module'})}catch{fallback();return}
+  const task=worker
+  stop=()=>{task.terminate();reject(Error('Cancelled'))}
+  task.onmessage=({data})=>{
+   task.terminate();stop=null
+   if(data.error)reject(Error(data.error))
+   else resolve(data.run)
+  }
+  task.onerror=()=>{task.terminate();stop=null;fallback()}
+  task.postMessage(rows)
+ })
+}
+function grid(headers,rows){
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function capacity(){
+ const limit=Number($('limit').value)
+ const over=result.future.filter(r=>r.value>limit)
+ const risk=result.future.filter(r=>r.value<=limit&&r.high>limit)
+ $('capacity').textContent=!Number.isSafeInteger(limit)||limit<=0?'Enter a positive whole number.':
+ (over.length?'Forecast above limit on '+over.map(r=>date(r.date)).join(', ')+'.':'All seven point forecasts fit.')+
+ (risk.length?' Upper estimate exceeds capacity on '+risk.map(r=>date(r.date)).join(', ')+'.':'')
+}
+$('limit').oninput=capacity
+function diagnostics(){
+ const k=$('method').value
+ const {alerts,metrics,pick,shift}=run
+ $('shift').textContent=(shift.p<.05?'Possible level shift':'Level check')+' · '+(shift.change>0?'+':'')+fmt(shift.change)+'% in typical daily views over 4 weeks vs the preceding 8 (p = '+shift.p.toFixed(3)+').'
+
+ $('choice').textContent=k==='auto'?'Selected '+names[pick]+' · '+fmt(metrics[pick].recent)+' MAE over the last 28 days':'Manual selection'
+ $('scores').innerHTML=grid(['Method','MAE','RMSE','Bias'],Object.keys(names).sort((a,b)=>metrics[a].mae-metrics[b].mae).map(id=>{
+ const m=metrics[id]
+ return [id===k?'<b>'+names[id]+'</b>':names[id],fmt(m.mae),fmt(m.rmse),fmt(m.bias)]
+ }))
+ $('alertCount').textContent=alerts.length+' unusual days in the last 56 days'
+ $('alerts').innerHTML=alerts.length?grid(['Date','Actual','Typical','Score'],alerts.map(r=>[date(r.date),fmt(r.actual),fmt(r.expected),fmt(r.score)])):'<p>No spikes or drops crossed the alert threshold.</p>'
+ capacity()
+}
+for(const [id,label] of Object.entries(names))$('method').add(new Option(label,id))
+$('method').onchange=()=>{result=view(run,$('method').value);render()}
+$('export').onclick=()=>{
+ const method=$('method').value
+ download((past?'backtest-':'forecast-')+method,past?
+ ['date,actual,predicted,method,previous_week,trees,ridge,median',...result.test.map(r=>[r.date,r.actual,r.value,method==='auto'?r.pick:method,r.baseline,r.trees,r.ridge,r.median])]:
+ ['date,predicted,lower,upper,method',...result.future.map(r=>[r.date,r.value,r.low,r.high,method==='auto'?run.pick:method])])
+}
+$('bench').onclick=async()=>{
+ try{
+  report??=await (await fetch('./data/report.json')).json()
+  $('panel').innerHTML=grid(['Method','Pooled MAE','Wins','Median gain'],report.summary.map(r=>[names[r.k],fmt(r.mae),r.k==='baseline'?'—':r.wins+'/36',fmt(r.median)+'%']))
+  $('report').showModal()
+ }catch{$('status').textContent='Could not load benchmark. Please retry.'}
+}
+$('raw').onclick=()=>download('benchmark',['article,test_end,'+Object.keys(names).join(','),...report.runs.map(r=>[r.name,r.end,...Object.keys(names).map(k=>r.errors[k])])])
 $('sample').onclick=()=>download('mumbai',['date,views',...pages.Mumbai])
 window.onresize=chart
 saved('Machine learning')

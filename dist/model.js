@@ -86,22 +86,107 @@ export function predict(rows){
  const model=fit(data,y.slice(28))
  return Array.from({length:7},(_,i)=>model(feature(y,y.length+i,start)))
 }
+export const names={auto:'Adaptive',trees:'Boosted trees',ridge:'Ridge AR',median:'Weekday median',baseline:'Repeat last week'}
+const keys=Object.keys(names).slice(1)
+const median=a=>{
+ const s=a.slice().sort((a,b)=>a-b)
+ return (s[Math.floor(s.length/2)]+s[Math.floor((s.length-1)/2)])/2
+}
+// Fit all seven direct horizons together with a single regularized Gram matrix.
+// Each row uses the last 14 log counts centered on their local mean.
+export function ridge(y){
+ const p=14
+ const gram=Array.from({length:p},(_,i)=>Float64Array.from({length:p+7},(_,j)=>i===j?2:0))
+ function windowAt(t){
+  const x=y.slice(t-p,t),level=mean(x)
+  return {x:x.map(v=>v-level),level}
+ }
+ for(let t=p;t+7<=y.length;t++){
+  const {x,level}=windowAt(t)
+  for(let i=0;i<p;i++){
+   for(let j=0;j<p;j++)gram[i][j]+=x[i]*x[j]
+   for(let h=0;h<7;h++)gram[i][p+h]+=x[i]*(y[t+h]-level)
+  }
+ }
+ // Gauss-Jordan elimination. Positive diagonal penalty ensures full rank.
+ for(let i=0;i<p;i++){
+  const pivot=gram[i][i]
+  for(let k=i;k<p+7;k++)gram[i][k]/=pivot
+  for(let j=0;j<p;j++)if(i!==j){
+   const factor=gram[j][i]
+   for(let k=i;k<p+7;k++)gram[j][k]-=factor*gram[i][k]
+  }
+ }
+ const {x,level}=windowAt(y.length)
+ return Array.from({length:7},(_,h)=>Math.round(Math.max(0,Math.expm1(Math.min(25,level+sum(x.map((v,j)=>v*gram[j][p+h])))))))
+}
+function candidates(rows){
+ const y=rows.map(r=>r[1])
+ return {baseline:y.slice(-7),median:Array.from({length:7},(_,h)=>Math.round(median([7,14,21,28].map(k=>y[y.length-k+h])))),
+  trees:predict(rows),ridge:ridge(y.map(Math.log1p))}
+}
+const mae=(rows,key)=>mean(rows.map(r=>Math.abs(r.actual-r[key])))
+function choose(history){
+ const recent=history.slice(-28)
+ return keys.slice().sort((a,b)=>mae(recent,a)-mae(recent,b))[0]
+}
+export function anomalies(rows){
+ const alerts=[]
+ for(let i=rows.length-56;i<rows.length;i++){
+  const prior=Array.from({length:8},(_,k)=>Math.log1p(rows[i-7*(k+1)][1]))
+  const center=median(prior),scale=Math.max(.12,1.4826*median(prior.map(v=>Math.abs(v-center))))
+  const score=(Math.log1p(rows[i][1])-center)/scale
+  if(Math.abs(score)>=3.5)alerts.push({date:rows[i][0],actual:rows[i][1],expected:Math.round(Math.expm1(center)),score})
+ }
+ return alerts.reverse()
+}
 export function analyze(rows){
  validate(rows)
- const n=rows.length,test=[]
- for(let end=n-56;end<n;end+=7){
-  const forecast=predict(rows.slice(0,end))
-  forecast.forEach((value,i)=>{
-   const [date,actual]=rows[end+i]
-   test.push({date,actual,value,baseline:rows[end+i-7][1]})
-  })
+ const history=[]
+ // Four unscored weeks initialize selection, then eight untouched weekly evaluations.
+ for(let end=rows.length-84;end<rows.length;end+=7){
+  const outputs=candidates(rows.slice(0,end))
+  const pick=history.length>=28?choose(history):null
+  for(let h=0;h<7;h++){
+   const [date,actual]=rows[end+h],r={date,actual,pick}
+   for(const key of keys)r[key]=outputs[key][h]
+   if(pick)r.auto=r[pick]
+   history.push(r)
+  }
  }
- const mae=key=>mean(test.map(r=>Math.abs(r.actual-r[key])))
- const errors=test.map(r=>Math.abs(Math.log1p(r.actual)-Math.log1p(r.value))).sort((a,b)=>a-b)
- const q=errors[Math.ceil(.8*(errors.length+1))-1]
- const future=predict(rows).map((value,i)=>({
-  date:iso(Date.parse(rows.at(-1)[0])+day*(i+1)),value,
-  low:Math.max(0,Math.floor((1+value)*Math.exp(-q)-1)),high:Math.ceil((1+value)*Math.exp(q)-1)
- }))
- return {test,future,mae:mae('value'),baseline:mae('baseline')}
+ const test=history.slice(-56),pick=choose(history),outputs=candidates(rows)
+ outputs.auto=outputs[pick]
+ const metrics={}
+ for(const k in names){
+  const residuals=test.map(r=>r[k]-r.actual)
+  const q=test.map(r=>Math.abs(Math.log1p(r.actual)-Math.log1p(r[k]))).sort((a,b)=>a-b)[45]
+  const future=outputs[k].map((value,i)=>({
+   date:iso(Date.parse(rows.at(-1)[0])+day*(i+1)),value,
+   low:Math.max(0,Math.floor((1+value)*Math.exp(-q)-1)),high:Math.ceil((1+value)*Math.exp(q)-1)
+  }))
+  metrics[k]={mae:mae(test,k),rmse:Math.sqrt(mean(residuals.map(v=>v*v))),bias:mean(residuals),recent:mae(history.slice(-28),k),future}
+ }
+ return {test,metrics,pick,alerts:anomalies(rows),shift:levelShift(rows)}
+}
+export function view(run,key='auto'){
+ const {test,metrics}=run
+ return {...run,...metrics[key],baseline:metrics.baseline.mae,test:test.map(r=>({...r,value:r[key]}))}
+}
+
+// Compare weekly log levels. Enumerate all 12 choose 4 allocations so the
+// diagnostic is deterministic and does not break up weekday cycles.
+export function levelShift(rows){
+ const log=rows.slice(-84).map(r=>Math.log1p(r[1]))
+ const weeks=Array.from({length:12},(_,i)=>mean(log.slice(i*7,i*7+7)))
+ const total=sum(weeks)
+ const contrast=s=>s/4-(total-s)/8
+ const observed=contrast(sum(weeks.slice(-4)))
+ let extreme=0,count=0
+ for(let a=0;a<9;a++)for(let b=a+1;b<10;b++)
+  for(let c=b+1;c<11;c++)for(let d=c+1;d<12;d++){
+   const delta=contrast(weeks[a]+weeks[b]+weeks[c]+weeks[d])
+   if(Math.abs(delta)>=Math.abs(observed)-1e-10)extreme++
+   count++
+  }
+ return {change:Math.expm1(observed)*100,p:extreme/count}
 }

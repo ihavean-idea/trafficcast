@@ -1,1 +1,1 @@
-{"name":"trafficcast","type":"module","private":true,"scripts":{"test":"node test.js"}}
+{"name":"trafficcast","type":"module","private":true,"scripts":{"test":"node test.js","benchmark":"node benchmark.js"}}
