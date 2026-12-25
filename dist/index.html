@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrafficCast · Pageview forecasts</title><link rel="stylesheet" href="style.css"></head>
+<body><header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#17493f"/><path d="M7 23L14 13L19 19L27 8" stroke="#c1f482" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>TrafficCast</strong><button id="help">How it works</button><button id="export" disabled>Export CSV</button></nav></header>
+<main><h1>Traffic forecast</h1>
+<form id="form"><input id="query" aria-label="English Wikipedia article title" required placeholder="English Wikipedia article title" value="Machine learning"><button class="primary">Forecast</button><button type="button" id="upload">Import CSV</button></form>
+<div id="presets">Saved articles</div><p role="status" id="status">Training model…</p>
+<div id="result" hidden>
+<div class="line"><h2 id="title"></h2><span id="source"></span></div>
+<section class="stats"><div>Next 7 days<b id="expected"></b><small id="change"></small></div><div>Peak day<b id="peak"></b><small id="peakDate"></small></div><div>Daily model error<b id="mae"></b><small>Mean absolute error · 56 days</small></div></section>
+<div class="layout"><section><div class="line"><h3>Daily views</h3><div class="tabs"><button id="next">Forecast</button><button id="past">Backtest</button></div></div>
+<div class="legend"><i></i>Actual<i></i><span id="key">Forecast</span><i id="shade"></i><span id="range">Estimated range</span></div>
+<div id="chart"></div><div id="tip"></div></section>
+<section><h3 id="tableTitle">Next 7 days</h3><div id="table"></div></section></div>
+<section class="compare"><h3>Does the model beat last week?</h3><p id="verdict"></p><div id="bars"></div><small>Average miss in daily views over eight weekly forecasts. Lower is better.</small></section>
+</div></main>
+<dialog id="info"><button class="close">Close</button><h2>About TrafficCast</h2><p>Enter an exact English Wikipedia title, including capitals, to fetch daily pageviews from Wikimedia. Saved articles use a fixed snapshot. Check the last observation date before planning.</p><p>For your own website, import a daily CSV. Training and prediction run locally. Only article searches send a request to Wikimedia.</p><h3>Forecast and backtest</h3><p>Forty boosted regression trees learn corrections to a four-week weekday pattern. Each of eight weekly tests trains only on earlier dates and compares the forecast with repeating the previous week.</p><p>The shaded range uses the 80th percentile of past absolute log errors. It is a guide, with no guaranteed coverage. News, campaigns and holidays can change traffic unexpectedly.</p><a href="https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/" target="_blank" rel="noreferrer">Wikimedia Analytics API</a></dialog>
+<dialog id="import"><button class="close">Close</button><h2>Import daily views</h2><p>Use 180–4,000 consecutive days with one whole number per date. Your data stays in this tab.</p><pre>date,views
+2025-01-01,1270
+2025-01-02,1456</pre><button id="sample">Get sample CSV</button><p><input id="file" aria-label="Choose CSV" type="file" accept=".csv,text/csv"></p></dialog>
+<script type="module" src="app.js"></script></body></html>
