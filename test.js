@@ -39,3 +39,27 @@ const shifted=stable.map(([d,x],i)=>[d,i>=152?300:x])
 assert(levelShift(shifted).p<.05)
 assert(levelShift(shifted).change>190)
 console.log('Constant series and sustained level shift checks passed')
+
+import {lookup,articleName} from './dist/traffic.js'
+assert.equal(articleName('https://en.wikipedia.org/wiki/Machine_learning#History'),'Machine learning')
+assert.equal(articleName('  New___York City  '),'New York City')
+for(const value of ['   ','A|B','https://example.com/wiki/A'])assert.throws(()=>articleName(value))
+let requests=[]
+const resolved=await lookup('Youtube',async url=>{
+ requests.push(url)
+ return {ok:true,json:async()=>requests.length===1?{query:{pages:[{title:'YouTube',ns:0,pageid:3524766}]}}:{items:[{timestamp:'2026122300',views:39326}]}}
+},Date.UTC(2026,11,25))
+assert.equal(resolved.title,'YouTube')
+assert.deepEqual(resolved.rows,[['2026-12-23',39326]])
+assert(requests[1].includes('/YouTube/daily/'))
+await assert.rejects(lookup('missing',async()=>({ok:true,json:async()=>({query:{pages:[{missing:true}]}})})),/No matching/)
+await assert.rejects(lookup('A',async()=>({ok:false})),/verify/)
+console.log('Canonical page resolution, links and missing articles passed')
+
+const realCsv=['date,views',...pages.Mumbai].join('\r\n')
+assert.deepEqual(analyze(csv(realCsv)),run)
+assert.throws(()=>csv(realCsv+'\r\n'+pages.Mumbai.at(-1)),/duplicate/)
+assert.throws(()=>csv(['date,views',...pages.Mumbai.slice(0,10),...pages.Mumbai.slice(11)].join('\n')),/gaps/)
+assert.throws(()=>csv(realCsv.replace('2024-01-01','2024-02-31')),/Invalid or future/)
+assert.deepEqual(csv(['date,views',...sample.slice().reverse()].join('\n')),sample)
+console.log('Full CSV forecast parity, duplicate, gap, invalid date and sort checks passed')
