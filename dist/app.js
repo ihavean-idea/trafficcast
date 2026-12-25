@@ -1,4 +1,4 @@
-import {lookup} from './traffic.js'
+import {lookup,csvFilename} from './traffic.js'
 import pages from './data/pages.js'
 import {analyze,view,names,sum,csv} from './model.js'
 const $=id=>document.getElementById(id)
@@ -130,10 +130,10 @@ $('file').onchange=e=>{
   return csv(await f.text())
  })
 }
-function download(name,lines){
+function download(title,reportType,lines){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}))
- a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download=csvFilename(title,reportType);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 let run,worker,stop,report
 function train(rows){
@@ -182,7 +182,7 @@ for(const [id,label] of Object.entries(names))$('method').add(new Option(label,i
 $('method').onchange=()=>{result=view(run,$('method').value);render()}
 $('export').onclick=()=>{
  const method=$('method').value
- download((past?'backtest-':'forecast-')+method,past?
+ download($('title').textContent,(past?'backtest-':'forecast-')+method,past?
  ['date,actual,predicted,method,previous_week,trees,ridge,median',...result.test.map(r=>[r.date,r.actual,r.value,method==='auto'?r.pick:method,r.baseline,r.trees,r.ridge,r.median])]:
  ['date,predicted,lower,upper,method',...result.future.map(r=>[r.date,r.value,r.low,r.high,method==='auto'?run.pick:method])])
 }
@@ -193,7 +193,7 @@ $('bench').onclick=async()=>{
   $('report').showModal()
  }catch{$('status').textContent='Could not load benchmark. Please retry.'}
 }
-$('raw').onclick=()=>download('benchmark',['article,test_end,'+Object.keys(names).join(','),...report.runs.map(r=>[r.name,r.end,...Object.keys(names).map(k=>r.errors[k])])])
-$('sample').onclick=()=>download('mumbai',['date,views',...pages.Mumbai])
+$('raw').onclick=()=>download('trafficcast','benchmark',['article,test_end,'+Object.keys(names).join(','),...report.runs.map(r=>[r.name,r.end,...Object.keys(names).map(k=>r.errors[k])])])
+$('sample').onclick=()=>download('mumbai','sample',['date,views',...pages.Mumbai])
 window.onresize=chart
 saved('Machine learning')
