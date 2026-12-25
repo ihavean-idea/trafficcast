@@ -1,5 +1,5 @@
 .DS_Store
 
-.openai/
+**/hosting.json
 .env*
 node_modules/
