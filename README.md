@@ -1,14 +1,59 @@
 # TrafficCast
 
-Forecast a week of website traffic and check whether the model beats repeating last week. An editor can estimate an upcoming traffic peak, inspect the uncertainty, then export daily estimates to a planning sheet.
+**Seven-day traffic forecasts that you can check against what actually happened.**
 
-## Try it
+[Open the dashboard](https://trafficcast-ml.vercel.app/) · [Benchmark results](#reproduce-the-benchmark) · [Model implementation](dist/model.js)
 
-Serve the repository with `python3 -m http.server 8231 --directory dist` and open http://localhost:8231. No build, API key or package install is needed. Use Node 22 to run `npm test`.
+TrafficCast helps an editor decide whether next week's audience could exceed a daily traffic limit. Enter an English Wikipedia title or import daily website analytics. The browser trains four forecasting methods, evaluates them on past weeks, and flags unusual traffic. Your CSV stays on your device.
 
-1. Choose a saved article or enter an exact English Wikipedia title such as Lucknow and click Forecast. Searches contact Wikimedia and request up to 1,095 days ending two UTC days ago to allow for publication lag.
-2. For your own analytics, click Import CSV. Use the header `date,views` with one YYYY-MM-DD date and one nonnegative integer per row. Include 180–4,000 consecutive days. The app sorts dates and rejects gaps and duplicates. CSV processing stays in the browser.
-3. Switch to Backtest to see historical predictions and weekly mean absolute error (MAE). Export CSV saves whichever view is selected.
+### Which model should you trust?
+
+Across 36 article-periods, ridge regression beat the weekly baseline **33 times**. Boosted trees delivered the **lowest pooled MAE**, reducing it by 20.82%. Frequent wins and smaller total errors answer different questions. The dashboard lets you inspect both.
+
+### Try a three-minute experiment
+
+1. Search for **Lucknow**. Check the date of the latest observation and the method chosen for next week.
+2. Open **Backtest** and compare the weekly errors. Pin **Ridge AR** and then **Repeat last week** to see how the predictions change.
+3. Set the daily limit below the predicted peak. Compare the dates flagged by the point estimate and by the upper range. Export the forecast or the historical predictions.
+
+## Run locally
+
+```sh
+git clone https://github.com/ihavean-idea/trafficcast.git
+cd trafficcast
+npm test
+python3 -m http.server 8231 --directory dist
+```
+
+Open [localhost:8231](http://localhost:8231). Use Node 22 for tests and Python 3 for the static server. Forecasting requires no package install or API key.
+
+## Import your own traffic
+
+Use a CSV under 500 KB with 180–4,000 consecutive dates. Headers and sample rows look like this.
+
+```csv
+date,views
+2026-01-01,2471
+2026-01-02,2925
+```
+
+Dates are sorted before training. Missing days, duplicates and negative counts are rejected. Use **Import CSV → Get sample CSV** for a complete example.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A[Wikimedia API] --> D[Daily series validation]
+  B[Local CSV] --> D
+  C[Saved articles] --> D
+  D --> E[Browser worker]
+  E --> F[Weekly backtests]
+  E --> G[Anomaly and level checks]
+  F --> H[Model selection]
+  H --> I[Forecast and capacity dashboard]
+  G --> I
+  I --> J[CSV export]
+```
 
 ## Data and reproducibility
 
