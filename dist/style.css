@@ -18,3 +18,5 @@ select,#limit{font:inherit;background:white;color:var(--ink);border:1px solid va
 #alerts,#scores,#panel{max-height:280px;overflow:auto;margin-bottom:12px}
 #scores td b{color:#17493f}#report{width:min(640px,95%)}td,th{padding-right:6px}
 @media(max-width:850px){.analysis{grid-template-columns:1fr}.controls button{margin-left:0}.analysis table{font-size:13px}}
+#login{background:#17493f;color:white}#login[hidden]{display:none}#notice{color:#87421c}#library{background:white;border:1px solid var(--edge);padding:14px;border-radius:12px;margin-bottom:18px}#favorites{display:flex;gap:8px;flex-wrap:wrap}#favorites button{margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:650px){nav{flex-wrap:wrap;height:auto;padding:10px 0;gap:6px}nav strong{flex-basis:100%}nav button{flex-grow:1;font-size:12px;padding:8px 3px}}

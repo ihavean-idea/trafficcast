@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrafficCast · Pageview forecasts</title><link rel="stylesheet" href="style.css"></head>
-<body><header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#17493f"/><path d="M7 23L14 13L19 19L27 8" stroke="#c1f482" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>TrafficCast</strong><button id="help">How it works</button><button id="export" disabled>Export CSV</button></nav></header>
-<main><h1>Traffic forecast</h1>
+<body><header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#17493f"/><path d="M7 23L14 13L19 19L27 8" stroke="#c1f482" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>TrafficCast</strong><button id="help">How it works</button><button id="export" disabled>Export CSV</button><button id="login" disabled>Sign in with Google</button></nav></header>
+<main><p id="notice" role="status"></p>
+<div id="library" hidden><div class="line"><b id="identity"></b><button id="bookmark">Save article</button></div>
+<small>Saved on this browser for your account. CSV files are never saved.</small><div id="favorites"></div></div><h1>Traffic forecast</h1>
 <form id="form"><input id="query" aria-label="English Wikipedia article title" required placeholder="English Wikipedia article title" value="Machine learning"><button class="primary">Forecast</button><button type="button" id="upload">Import CSV</button></form>
 <div id="presets">Saved articles</div><p role="status" id="status">Training model…</p>
 <div id="result" hidden>
@@ -21,4 +23,4 @@
 <dialog id="import"><button class="close">Close</button><h2>Import daily views</h2><p>Use 180–4,000 consecutive days with one whole number per date. Your data stays in this tab.</p><pre>date,views
 2025-01-01,1270
 2025-01-02,1456</pre><button id="sample">Get sample CSV</button><p><input id="file" aria-label="Choose CSV" type="file" accept=".csv,text/csv"></p></dialog>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js"></script><script type="module" src="account.js"></script></body></html>
