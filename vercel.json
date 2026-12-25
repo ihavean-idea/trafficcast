@@ -1,0 +1,15 @@
+{
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://trafficcast-69e28.firebaseapp.com/__/auth/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/__/auth/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+    }
+  ]
+}

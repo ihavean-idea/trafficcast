@@ -2,7 +2,7 @@
 const config={
  apiKey:'AIzaSyB7pr9bVBFjYGncQX4OCjQj7tyCjVDQ24M',
  projectId:'trafficcast-69e28',
- authDomain:'trafficcast-69e28.firebaseapp.com',
+ authDomain:location.hostname==='trafficcast-ml.vercel.app' ? location.hostname : 'trafficcast-69e28.firebaseapp.com',
  appId:'1:1076407844286:web:c0888a3f5dd70d0230cdef'
 }
 const $=id=>document.getElementById(id)
@@ -34,6 +34,22 @@ async function connect(){
  ])
  const auth=sdk.getAuth(initializeApp(config))
  await sdk.setPersistence(auth,sdk.browserSessionPersistence)
+ const pending='trafficcast:google-redirect'
+ const returning=sessionStorage.getItem(pending)
+ sessionStorage.removeItem(pending)
+ try{
+  const result=await sdk.getRedirectResult(auth)
+  if(returning&&!result&&!auth.currentUser)notice.textContent='Sign-in was interrupted. Please try again.'
+  if(result?.user&&returning){
+   const {article:title}=JSON.parse(returning)
+   if(title){
+    $('query').value=title
+    $('form').requestSubmit()
+   }
+  }
+ }catch(error){
+  notice.textContent='Google sign-in did not finish. '+(error.code||'Please try again.')
+ }
  sdk.onAuthStateChanged(auth,user=>{
   key=user?'trafficcast:articles:'+user.uid:null
   $('library').hidden=!user
@@ -48,12 +64,20 @@ async function connect(){
   paint()
  })
  login.onclick=async()=>{
-  notice.textContent='';login.disabled=true
+  notice.textContent=''
+  if(!auth.currentUser&&article===null&&!confirm('Signing in leaves this page. You will need to import your local CSV again. Continue?'))return
+  login.disabled=true
   try{
-   if(auth.currentUser)await sdk.signOut(auth)
-   else await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())
-  }catch(e){
-   notice.textContent=e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/popup-blocked'?'Allow pop-ups to sign in.':'Could not complete sign-in. '+(e.code||'Try again.')
+   if(auth.currentUser){
+    await sdk.signOut(auth)
+   }else{
+    sessionStorage.setItem(pending,JSON.stringify({article}))
+    notice.textContent='Opening Google sign-in…'
+    await sdk.signInWithRedirect(auth,new sdk.GoogleAuthProvider())
+   }
+  }catch(error){
+   sessionStorage.removeItem(pending)
+   notice.textContent='Could not complete sign-in. '+(error.code||'Please try again.')
   }finally{login.disabled=false}
  }
 }
