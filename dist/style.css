@@ -20,3 +20,9 @@ select,#limit{font:inherit;background:white;color:var(--ink);border:1px solid va
 @media(max-width:850px){.analysis{grid-template-columns:1fr}.controls button{margin-left:0}.analysis table{font-size:13px}}
 #login{background:#17493f;color:white}#login[hidden]{display:none}#notice{color:#87421c}#library{background:white;border:1px solid var(--edge);padding:14px;border-radius:12px;margin-bottom:18px}#favorites{display:flex;gap:8px;flex-wrap:wrap}#favorites button{margin-top:8px;overflow-wrap:anywhere}
 @media(max-width:650px){nav{flex-wrap:wrap;height:auto;padding:10px 0;gap:6px}nav strong{flex-basis:100%}nav button{flex-grow:1;font-size:12px;padding:8px 3px}}
+
+.period{margin-top:6px;font-size:14px;color:var(--muted)}.period a{color:var(--ink);text-underline-offset:3px}
+.picked{display:block;font-size:12px}#table{overflow:auto}#result[aria-busy=true]{opacity:.65}
+#chart:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.stats b,#favorites button,#identity{overflow-wrap:anywhere}
+@media(max-width:600px){.controls{gap:9px}.controls label{width:100%}.controls select{max-width:54%}.period{font-size:13px}.stats b{font-size:21px}#table table{font-size:13px}}

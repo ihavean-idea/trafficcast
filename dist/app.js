@@ -1,5 +1,6 @@
+import {lookup} from './traffic.js'
 import pages from './data/pages.js'
-import {analyze,view,names,day,iso,sum,csv} from './model.js'
+import {analyze,view,names,sum,csv} from './model.js'
 const $=id=>document.getElementById(id)
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1})
 const date=d=>new Date(d).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})
@@ -32,7 +33,14 @@ function chart(){
  }
  $('chart').innerHTML='<svg viewBox="0 0 '+w+' 264" fill="#61726e" font-size="12" role="img" aria-label="Daily pageviews and predictions">'+svg+'</svg>'
  function tip(r){$('tip').textContent=[date(r.date),r.actual!=null?'Actual '+fmt(r.actual):'',r.value!=null?'Model '+fmt(r.value):'',past?'Last week '+fmt(r.baseline):''].filter(Boolean).join(' · ')}
- tip(data.at(-1))
+ let cursor=data.length-1
+ tip(data[cursor])
+ $('chart').onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+  e.preventDefault()
+  cursor=e.key==='Home'?0:e.key==='End'?data.length-1:Math.min(data.length-1,Math.max(0,cursor+(e.key==='ArrowLeft'?-1:1)))
+  tip(data[cursor])
+ }
  $('chart').onpointermove=e=>tip(data[Math.min(data.length-1,Math.max(0,Math.round((e.clientX-$('chart').getBoundingClientRect().left-50)/(w-70)*(data.length-1))))])
 }
 function render(){
@@ -46,22 +54,29 @@ function render(){
  $('next').setAttribute('aria-pressed',!past);$('past').setAttribute('aria-pressed',past)
  $('key').textContent=past?'Past predictions':'Forecast'
  $('shade').hidden=$('range').hidden=past
- $('tableTitle').textContent=past?'Weekly error · MAE':'Next 7 days'
- const header=past?['Week of','Model','Last week']:['Date','Views','Est. range']
+ $('tableTitle').textContent=past?'Weekly error':'7-day forecast'
+ $('export').textContent=past?'Export backtest':'Export CSV'
+ const header=past?['Week of','MAE','Prior week MAE']:['Date','Views','Est. range']
  const body=past?Array.from({length:8},(_,i)=>{
   const week=test.slice(i*7,i*7+7)
-  return [date(week[0].date),...['value','baseline'].map(k=>fmt(sum(week.map(r=>Math.abs(r[k]-r.actual)))/7))]
+  return [date(week[0].date)+($('method').value==='auto'?'<small class="picked">'+names[week[0].pick]+'</small>':''),...['value','baseline'].map(k=>fmt(sum(week.map(r=>Math.abs(r[k]-r.actual)))/7))]
  }):future.map(r=>[date(r.date),fmt(r.value),fmt(r.low)+' – '+fmt(r.high)])
  $('table').innerHTML='<table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
- $('verdict').textContent=mae===baseline?'Both methods had the same error.':baseline?'The model’s error was '+fmt(100*Math.abs(1-mae/baseline))+'% '+(mae<baseline?'lower':'higher')+' than repeating the previous week.':'Repeating the previous week was exact.'
+ $('verdict').textContent=$('method').value==='baseline'?'This is the reference forecast. Select another method to compare its error.':mae===baseline?'Both methods had the same error.':baseline?'The model’s error was '+fmt(100*Math.abs(1-mae/baseline))+'% '+(mae<baseline?'lower':'higher')+' than repeating the previous week.':'Repeating the previous week was exact.'
  diagnostics()
  chart()
 }
 async function load(title,source,get){
  const id=++job
+ if(stop){stop();stop=null}
+ $('export').disabled=true
+ $('result').setAttribute('aria-busy','true')
  $('status').textContent='Loading data and testing eight weekly forecasts…'
  try{
-  const rows=await get()
+  const data=await get()
+  const rows=Array.isArray(data)?data:data.rows
+  const requested=title
+  if(!Array.isArray(data))title=data.title
   if(id!==job)return
   const output=await train(rows)
   if(id!==job)return
@@ -71,20 +86,26 @@ async function load(title,source,get){
   series=rows;result=view(run);past=false
   $('result').hidden=false;$('export').disabled=false
   $('title').textContent=title
+  if(source==='Wikimedia API'&&$('query').value.trim()===requested)$('query').value=title
+  if(source==='Local CSV')$('query').value=''
+  $('period').textContent='Forecast dates · '+result.future[0].date+' to '+result.future[6].date
+  $('articleLink').hidden=source==='Local CSV'
+  if(source!=='Local CSV')$('articleLink').href='https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'))
   window.dispatchEvent(new CustomEvent('article',{detail:source==='Local CSV'?null:title}))
   $('source').textContent=source+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]
   $('status').textContent=''
   render()
- }catch(e){if(id===job)$('status').textContent=e.message+(result?' Previous results are still displayed.':'')}
-}
-async function wiki(title){
- const end=Date.now()-2*day,stamp=t=>iso(t).replaceAll('-','')
- const url='https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/'+encodeURIComponent(title.replaceAll(' ','_'))+'/daily/'+stamp(end-1094*day)+'/'+stamp(end)
- const response=await fetch(url,{signal:AbortSignal.timeout(18000),credentials:'omit',referrerPolicy:'no-referrer'})
- if(!response.ok)throw Error(response.status===404?'Check the exact English Wikipedia title.':'Wikimedia returned '+response.status+'. Try a saved article.')
- const rows=(await response.json()).items.map(r=>[r.timestamp.slice(0,4)+'-'+r.timestamp.slice(4,6)+'-'+r.timestamp.slice(6,8),r.views])
- if(!rows.length)throw Error('No pageviews found.')
- return rows
+ }catch(e){
+  if(id===job){
+   const message=e.name==='TimeoutError'||e instanceof TypeError?'Connection failed. Try again or choose an example.':e.message
+   $('status').textContent=message+(result?' Still showing '+$('title').textContent+'.':'')
+  }
+ }finally{
+  if(id===job){
+   $('export').disabled=!result
+   $('result').removeAttribute('aria-busy')
+  }
+ }
 }
 function saved(name){$('query').value=name;load(name,'Wikimedia snapshot',()=>pages[name])}
 for(const title of Object.keys(pages)){
@@ -93,7 +114,8 @@ for(const title of Object.keys(pages)){
 $('form').onsubmit=e=>{
  e.preventDefault()
  const t=$('query').value.trim()
- if(t)load(t,'Wikimedia API',()=>wiki(t))
+ if(t)load(t,'Wikimedia API',()=>lookup(t))
+ else $('status').textContent='Enter an article title or paste an English Wikipedia link.'
 }
 $('next').onclick=()=>{past=false;render()}
 $('past').onclick=()=>{past=true;render()}
@@ -152,7 +174,7 @@ function diagnostics(){
  const m=metrics[id]
  return [id===k?'<b>'+names[id]+'</b>':names[id],fmt(m.mae),fmt(m.rmse),fmt(m.bias)]
  }))
- $('alertCount').textContent=alerts.length+' unusual days in the last 56 days'
+ $('alertCount').textContent=alerts.length+' unusual '+(alerts.length===1?'day':'days')+' in the last 56 days'
  $('alerts').innerHTML=alerts.length?grid(['Date','Actual','Typical','Score'],alerts.map(r=>[date(r.date),fmt(r.actual),fmt(r.expected),fmt(r.score)])):'<p>No spikes or drops crossed the alert threshold.</p>'
  capacity()
 }

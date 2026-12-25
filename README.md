@@ -57,7 +57,7 @@ flowchart TD
 
 ## Data and reproducibility
 
-[Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) supplies daily English Wikipedia all-access user pageviews. These count page requests, not unique visitors. Exact article titles matter. Redirects and renamed articles can split a time series.
+[Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) supplies daily English Wikipedia all-access user pageviews. These count page requests, not unique visitors. Paste an English Wikipedia article URL or enter a title. TrafficCast resolves redirects before querying pageviews. It uses the current canonical title without adding historical counts for aliases or previous names. Forecast dates start after the last observation, so older snapshots can forecast dates already in the past.
 
 The committed snapshot contains 4,352 article-days from January 1, 2024 through December 23, 2026. Run `python3 refresh.py` with curl installed to replace the snapshot, then rerun the tests. Live searches use a rolling window, so results can differ.
 
