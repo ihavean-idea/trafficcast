@@ -30,3 +30,14 @@ export async function lookup(input,fetcher=fetch,now=Date.now()){
  if(!rows.length)throw Error('No pageviews found.')
  return {title,rows}
 }
+
+// Keep repeated clicks distinct even if the browser rounds its clock.
+let lastExport = 0
+export function csvFilename(title, report, now = Date.now()) {
+ const clean = title.normalize('NFC').replace(/\.csv$/i, '').toLowerCase()
+   .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+ const slug = Array.from(clean).slice(0, 44).join('').replace(/-$/, '') || 'traffic'
+ lastExport = Math.max(now, lastExport + 1)
+ const stamp = new Date(lastExport).toISOString().replace(/[:.]/g, '-')
+ return slug + '-' + report + '-' + stamp + '.csv'
+}
