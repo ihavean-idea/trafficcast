@@ -74,3 +74,19 @@ assert.match(csvFilename('My Sales.CSV','forecast-trees'),/^my-sales-forecast-tr
 assert.match(csvFilename('पंजाब','forecast-auto'),/^पंजाब-forecast-auto-/)
 assert.match(csvFilename('///','sample'),/^traffic-sample-/)
 console.log('Descriptive and unique CSV filename tests passed')
+
+import {calendarDate,day,iso} from './dist/model.js'
+const observed=pages.Mumbai, origin=Date.parse(observed.at(-1)[0])
+const normal=analyze(observed), projected=analyze(observed,'2026-12-28')
+assert.equal(calendarDate(new Date(2026,11,28,0,1)), '2026-12-28')
+assert.deepEqual(projected.test,normal.test)
+for(const key of Object.keys(projected.metrics)){
+ const r=view(projected,key)
+ assert.deepEqual(r.future.map(f=>f.date),Array.from({length:7},(_,i)=>iso(origin+(6+i)*day)))
+ assert.equal(r.bridge.length,5)
+ const extended=analyze(observed.concat(r.bridge))
+ assert.deepEqual(r.future.map(f=>f.value),view(extended,key==='auto'?projected.pick:key).future.map(f=>f.value))
+}
+assert.equal(view(normal).future[0].date,'2026-12-24')
+assert.throws(()=>analyze(observed,'2027-01-01'),/too old/)
+console.log('Publication gap, year rollover, CSV, all methods and stale data checks passed')

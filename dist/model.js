@@ -140,7 +140,11 @@ export function anomalies(rows){
  }
  return alerts.reverse()
 }
-export function analyze(rows){
+// Calendar dates in the viewer's time zone. Wikimedia observation labels stay UTC.
+export function calendarDate(now=new Date()){
+ return iso(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))
+}
+export function analyze(rows,today=null){
  validate(rows)
  const history=[]
  // Four unscored weeks initialize selection, then eight untouched weekly evaluations.
@@ -155,16 +159,27 @@ export function analyze(rows){
   }
  }
  const test=history.slice(-56),pick=choose(history),outputs=candidates(rows)
+ // Keep forecasts anchored to the real observations. Roll each method forward
+ // separately through the publication gap without altering backtests or alerts.
+ const last=Date.parse(rows.at(-1)[0])
+ const gap=today?Math.max(0,(Date.parse(today)-last)/day):0
+ if(!Number.isInteger(gap)||gap>7)throw Error('Traffic data is too old for a current forecast. Retry when Wikimedia is available.')
+ const bridges={}
+ for(const key of keys){
+  bridges[key]=outputs[key].slice(0,gap).map((value,i)=>[iso(last+(i+1)*day),value])
+  if(gap)outputs[key]=candidates(rows.concat(bridges[key]))[key]
+ }
+ bridges.auto=bridges[pick]
  outputs.auto=outputs[pick]
  const metrics={}
  for(const k in names){
   const residuals=test.map(r=>r[k]-r.actual)
   const q=test.map(r=>Math.abs(Math.log1p(r.actual)-Math.log1p(r[k]))).sort((a,b)=>a-b)[45]
   const future=outputs[k].map((value,i)=>({
-   date:iso(Date.parse(rows.at(-1)[0])+day*(i+1)),value,
+   date:iso(last+day*(gap+i+1)),value,
    low:Math.max(0,Math.floor((1+value)*Math.exp(-q)-1)),high:Math.ceil((1+value)*Math.exp(q)-1)
   }))
-  metrics[k]={mae:mae(test,k),rmse:Math.sqrt(mean(residuals.map(v=>v*v))),bias:mean(residuals),recent:mae(history.slice(-28),k),future}
+  metrics[k]={bridge:bridges[k],mae:mae(test,k),rmse:Math.sqrt(mean(residuals.map(v=>v*v))),bias:mean(residuals),recent:mae(history.slice(-28),k),future}
  }
  return {test,metrics,pick,alerts:anomalies(rows),shift:levelShift(rows)}
 }

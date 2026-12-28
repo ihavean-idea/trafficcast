@@ -1,14 +1,15 @@
 import {lookup,csvFilename} from './traffic.js'
 import pages from './data/pages.js'
-import {analyze,view,names,sum,csv} from './model.js'
+import {analyze,view,names,sum,csv,calendarDate} from './model.js'
 const $=id=>document.getElementById(id)
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1})
 const date=d=>new Date(d).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})
 let series,result,past=false,job=0
 function chart(){
  if(!result)return
- const history=series.slice(-28).map(([date,actual])=>({date,actual}))
- const data=past?result.test:[...history,...result.future]
+ const history=series.slice(-28+result.bridge.length).map(([date,actual])=>({date,actual}))
+ const gap=result.bridge.map(([date,value])=>({date,value,estimated:true}))
+ const data=past?result.test:[...history,...gap,...result.future]
  const w=Math.max(270,$('chart').clientWidth),h=240
  const max=Math.max(1,...data.flatMap(r=>[r.high||0,r.actual||0,r.value||0]))
  const x=i=>50+(w-70)*i/(data.length-1),y=v=>h-15-(h-32)*v/max
@@ -32,7 +33,7 @@ function chart(){
   svg+='<text x="'+x(j)+'" y="250" text-anchor="middle">'+date(data[j].date)+'</text>'
  }
  $('chart').innerHTML='<svg viewBox="0 0 '+w+' 264" fill="#61726e" font-size="12" role="img" aria-label="Daily pageviews and predictions">'+svg+'</svg>'
- function tip(r){$('tip').textContent=[date(r.date),r.actual!=null?'Actual '+fmt(r.actual):'',r.value!=null?'Model '+fmt(r.value):'',past?'Last week '+fmt(r.baseline):''].filter(Boolean).join(' · ')}
+ function tip(r){$('tip').textContent=[date(r.date),r.actual!=null?'Actual '+fmt(r.actual):'',r.value!=null?(r.estimated?'Gap estimate ':'Model ')+fmt(r.value):'',past?'Last week '+fmt(r.baseline):''].filter(Boolean).join(' · ')}
  let cursor=data.length-1
  tip(data[cursor])
  $('chart').onkeydown=e=>{
@@ -48,7 +49,7 @@ function render(){
  const total=sum(future.map(r=>r.value)),last=sum(series.slice(-7).map(r=>r[1]))
  const peak=future.reduce((a,b)=>b.value>a.value?b:a)
  $('expected').textContent=fmt(total)
- $('change').textContent=last?((total>last?'+':'')+fmt(100*(total/last-1))+'% vs prior week'):'Prior week had zero views'
+ $('change').textContent=last?((total>last?'+':'')+fmt(100*(total/last-1))+'% vs last observed week'):'Prior week had zero views'
  $('peak').textContent=fmt(peak.value);$('peakDate').textContent=peak.date
  $('mae').textContent=fmt(mae)
  $('next').setAttribute('aria-pressed',!past);$('past').setAttribute('aria-pressed',past)
@@ -66,6 +67,7 @@ function render(){
  diagnostics()
  chart()
 }
+let activeDay,activeArticle
 async function load(title,source,get){
  const id=++job
  if(stop){stop();stop=null}
@@ -78,8 +80,11 @@ async function load(title,source,get){
   const requested=title
   if(!Array.isArray(data))title=data.title
   if(id!==job)return
-  const output=await train(rows)
+  const today=source==='Local CSV'?null:calendarDate()
+  const output=await train(rows,today)
   if(id!==job)return
+  activeDay=today
+  activeArticle=today?title:null
   run=output
   $('method').value='auto'
   $('limit').value=Math.max(1,...rows.slice(-28).map(r=>r[1]))
@@ -92,7 +97,7 @@ async function load(title,source,get){
   $('articleLink').hidden=source==='Local CSV'
   if(source!=='Local CSV')$('articleLink').href='https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'))
   window.dispatchEvent(new CustomEvent('article',{detail:source==='Local CSV'?null:title}))
-  $('source').textContent=source+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]
+  $('source').textContent=(data.snapshot?'Offline snapshot':source)+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]+(today?' UTC · '+result.bridge.length+' estimated gap days · ranges based on historical one-week errors':' · CSV-relative forecast')
   $('status').textContent=''
   render()
  }catch(e){
@@ -107,7 +112,26 @@ async function load(title,source,get){
   }
  }
 }
-function saved(name){$('query').value=name;load(name,'Wikimedia snapshot',()=>pages[name])}
+function saved(name){
+ $('query').value=name
+ return load(name,'Wikimedia API',async()=>{
+  try{return await lookup(name)}
+  catch(error){
+   if(!Object.hasOwn(pages,name))throw error
+   return {title:name,rows:pages[name],snapshot:true}
+  }
+ })
+}
+function rollover(){
+ if(!activeArticle||document.hidden||activeDay===calendarDate()||$('result').hasAttribute('aria-busy'))return
+ const title=activeArticle
+ activeArticle=null
+ $('result').hidden=true
+ result=null
+ saved(title)
+}
+document.addEventListener('visibilitychange',rollover)
+setInterval(rollover,60000)
 for(const title of Object.keys(pages)){
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>saved(title);$('presets').append(b)
 }
@@ -136,10 +160,10 @@ function download(title,reportType,lines){
  a.download=csvFilename(title,reportType);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 let run,worker,stop,report
-function train(rows){
+function train(rows,today){
  if(stop)stop()
  return new Promise((resolve,reject)=>{
-  const fallback=()=>{try{resolve(analyze(rows))}catch(e){reject(e)}}
+  const fallback=()=>{try{resolve(analyze(rows,today))}catch(e){reject(e)}}
   try{worker=new Worker('./worker.js',{type:'module'})}catch{fallback();return}
   const task=worker
   stop=()=>{task.terminate();reject(Error('Cancelled'))}
@@ -149,7 +173,7 @@ function train(rows){
    else resolve(data.run)
   }
   task.onerror=()=>{task.terminate();stop=null;fallback()}
-  task.postMessage(rows)
+  task.postMessage({rows,today})
  })
 }
 function grid(headers,rows){
