@@ -55,7 +55,7 @@ function render(){
  const peak=future.reduce((a,b)=>b.value>a.value?b:a)
  $('expected').textContent=fmt(total)
  $('change').textContent=last?((total>last?'+':'')+fmt(100*(total/last-1))+'% vs last observed week'):'Prior week had zero views'
- $('peak').textContent=fmt(peak.value);$('peakDate').textContent=peak.date
+ $('peak').textContent=fmt(peak.value);$('peakDate').textContent=date(peak.date)
  $('mae').textContent=fmt(mae)
  $('next').setAttribute('aria-pressed',!past);$('past').setAttribute('aria-pressed',past)
  $('gapKey').hidden=past||!result.bridge.length
@@ -83,11 +83,13 @@ function freshness(rows,today,source,snapshot){
  $('observed').textContent=dateSpan(rows.at(-1)[0],rows.at(-1)[0])+(today?' UTC':'')
  $('bridgeBox').hidden=!gap.length
  $('gapDates').textContent=gap.length?dateSpan(gap[0][0],gap.at(-1)[0]):''
- $('forecastDates').textContent=dateSpan(result.future[0].date,result.future.at(-1).date)
- $('horizon').textContent=today?'7-day forecast · starts tomorrow':'7-day forecast · after CSV'
- $('period').textContent=today?'Today on this device · '+today+' · '+(gap.length?gap.length+' missing '+(gap.length===1?'day':'days')+' estimated':'All dates observed'):'Historical timeline · dates follow your CSV'
+ document.querySelector('.coverage summary').textContent=gap.length?'Data coverage · '+gap.length+' estimated '+(gap.length===1?'day':'days'):'Data coverage'
+ const span=dateSpan(result.future[0].date,result.future.at(-1).date)
+ $('forecastDates').textContent=(today?'Forecast · ':'CSV forecast · ')+span
+ $('horizon').textContent=today?'Today on this device':'Forecast starts after last CSV row'
+ $('period').textContent=today?dateSpan(today,today):span
  $('refresh').hidden=!today
- $('source').textContent=(snapshot?'Offline snapshot':source)+' · '+fmt(rows.length)+' observations'+(today&&!snapshot?' · Checked '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')
+ $('source').textContent=(snapshot?'Offline snapshot':source)+' · '+fmt(rows.length)+' days'+(today&&!snapshot?' · Checked '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')
 }
 async function load(title,source,get,preserve=false){
  const id=++job
