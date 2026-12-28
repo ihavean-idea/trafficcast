@@ -15,14 +15,15 @@ export function articleName(input){
 
 export async function lookup(input,fetcher=fetch,now=Date.now()){
  const name=articleName(input)
- const options={signal:AbortSignal.timeout(24000),credentials:'omit',referrerPolicy:'no-referrer'}
+ const options={cache:'no-cache',signal:AbortSignal.timeout(24000),credentials:'omit',referrerPolicy:'no-referrer'}
  const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',redirects:'1',origin:'*',titles:name})
  const page=await fetcher('https://en.wikipedia.org/w/api.php?'+params,options)
  if(!page.ok)throw Error('Wikipedia could not verify this title. Try again or use an example.')
  const record=(await page.json()).query?.pages?.[0]
  if(!record?.pageid||record.ns!==0||record.redirect)throw Error('No matching English Wikipedia article. Check the spelling or paste its article URL.')
  const title=record.title
- const end=now-2*day,stamp=t=>iso(t).replaceAll('-','')
+ // Ask for the latest complete UTC day. Wikimedia may still be publishing it.
+ const end=now-day,stamp=t=>iso(t).replaceAll('-','')
  const url='https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/'+encodeURIComponent(title.replaceAll(' ','_'))+'/daily/'+stamp(end-1094*day)+'/'+stamp(end)
  const response=await fetcher(url,options)
  if(!response.ok)throw Error(response.status===404?'No traffic history for this article.':'Wikimedia returned '+response.status+'. Try an example.')

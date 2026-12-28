@@ -57,7 +57,9 @@ flowchart TD
 
 ## Data and reproducibility
 
-[Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) supplies daily English Wikipedia all-access user pageviews. These count page requests, not unique visitors. Paste an English Wikipedia article URL or enter a title. TrafficCast resolves redirects before querying pageviews. It uses the current canonical title without adding historical counts for aliases or previous names. Forecast dates start after the last observation, so older snapshots can forecast dates already in the past.
+[Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) supplies daily English Wikipedia all-access user pageviews. These count page requests, not unique visitors. Paste an English Wikipedia article URL or enter a title. TrafficCast resolves redirects before querying pageviews. It uses the current canonical title without adding historical counts for aliases or previous names. The article forecast starts tomorrow according to your device calendar. TrafficCast requests data through yesterday in UTC. The dashboard separates observed counts, estimates for missing days (dashed amber), and the seven future dates (purple). If the last observation is more than seven days behind the local date, TrafficCast withholds the forecast.
+
+Use **Refresh data** to check for newer observations while keeping your selected method and daily limit. The dashboard also refreshes when the local date changes. CSV forecasts always start the day after the file's final observation, even for historical files.
 
 The committed snapshot contains 4,352 article-days from January 1, 2024 through December 23, 2026. Run `python3 refresh.py` with curl installed to replace the snapshot, then rerun the tests. Live searches use a rolling window, so results can differ.
 

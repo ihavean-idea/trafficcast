@@ -22,6 +22,11 @@ function chart(){
  const actual=points('actual'),pred=points('value')
  if(!past){
   pred.unshift(actual.at(-1))
+  if(gap.length){
+   const bridgePoints=pred.slice(0,gap.length+1)
+   svg+='<polyline stroke="#b16210" fill="none" stroke-dasharray="5 4" stroke-width="2.6" points="'+bridgePoints.join(' ')+'"/>'
+   pred.splice(0,gap.length)
+  }
   svg+='<polygon points="'+[...points('high'),...points('low').reverse()].join(' ')+'" fill="#e6dfff"/><path stroke="#a295ca" stroke-dasharray="4 5" d="M'+x(27)+' 10V225"/>'
  }
  svg+='<polygon fill="url(#fill)" points="50,225 '+actual.join(' ')+' '+x(actual.length-1)+',225"/>'
@@ -33,7 +38,7 @@ function chart(){
   svg+='<text x="'+x(j)+'" y="250" text-anchor="middle">'+date(data[j].date)+'</text>'
  }
  $('chart').innerHTML='<svg viewBox="0 0 '+w+' 264" fill="#61726e" font-size="12" role="img" aria-label="Daily pageviews and predictions">'+svg+'</svg>'
- function tip(r){$('tip').textContent=[date(r.date),r.actual!=null?'Actual '+fmt(r.actual):'',r.value!=null?(r.estimated?'Gap estimate ':'Model ')+fmt(r.value):'',past?'Last week '+fmt(r.baseline):''].filter(Boolean).join(' · ')}
+ function tip(r){$('tip').textContent=[date(r.date),r.actual!=null?'Actual '+fmt(r.actual):'',r.value!=null?(r.estimated?'Gap estimate ':past?'Model ':'Forecast ')+fmt(r.value):'',past?'Last week '+fmt(r.baseline):''].filter(Boolean).join(' · ')}
  let cursor=data.length-1
  tip(data[cursor])
  $('chart').onkeydown=e=>{
@@ -53,6 +58,7 @@ function render(){
  $('peak').textContent=fmt(peak.value);$('peakDate').textContent=peak.date
  $('mae').textContent=fmt(mae)
  $('next').setAttribute('aria-pressed',!past);$('past').setAttribute('aria-pressed',past)
+ $('gapKey').hidden=past||!result.bridge.length
  $('key').textContent=past?'Past predictions':'Forecast'
  $('shade').hidden=$('range').hidden=past
  $('tableTitle').textContent=past?'Weekly error':'7-day forecast'
@@ -68,9 +74,25 @@ function render(){
  chart()
 }
 let activeDay,activeArticle
-async function load(title,source,get){
+function dateSpan(first,last){
+ const label=d=>date(d)+', '+d.slice(0,4)
+ return first===last?label(last):(first.slice(0,4)===last.slice(0,4)?date(first):label(first))+' – '+label(last)
+}
+function freshness(rows,today,source,snapshot){
+ const gap=result.bridge
+ $('observed').textContent=dateSpan(rows.at(-1)[0],rows.at(-1)[0])+(today?' UTC':'')
+ $('bridgeBox').hidden=!gap.length
+ $('gapDates').textContent=gap.length?dateSpan(gap[0][0],gap.at(-1)[0]):''
+ $('forecastDates').textContent=dateSpan(result.future[0].date,result.future.at(-1).date)
+ $('horizon').textContent=today?'7-day forecast · starts tomorrow':'7-day forecast · after CSV'
+ $('period').textContent=today?'Today on this device · '+today+' · '+(gap.length?gap.length+' missing '+(gap.length===1?'day':'days')+' estimated':'All dates observed'):'Historical timeline · dates follow your CSV'
+ $('refresh').hidden=!today
+ $('source').textContent=(snapshot?'Offline snapshot':source)+' · '+fmt(rows.length)+' observations'+(today&&!snapshot?' · Checked '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')
+}
+async function load(title,source,get,preserve=false){
  const id=++job
  if(stop){stop();stop=null}
+ $('refresh').disabled=true
  $('export').disabled=true
  $('result').setAttribute('aria-busy','true')
  $('status').textContent='Loading data and testing eight weekly forecasts…'
@@ -81,23 +103,23 @@ async function load(title,source,get){
   if(!Array.isArray(data))title=data.title
   if(id!==job)return
   const today=source==='Local CSV'?null:calendarDate()
+  if(preserve&&result&&series&&rows.at(-1)[0]<series.at(-1)[0])throw Error('The new data ends earlier than the current series.')
   const output=await train(rows,today)
   if(id!==job)return
   activeDay=today
   activeArticle=today?title:null
   run=output
-  $('method').value='auto'
-  $('limit').value=Math.max(1,...rows.slice(-28).map(r=>r[1]))
-  series=rows;result=view(run);past=false
+  if(!preserve)$('method').value='auto'
+  if(!preserve)$('limit').value=Math.max(1,...rows.slice(-28).map(r=>r[1]))
+  series=rows;result=view(run,$('method').value);if(!preserve)past=false
   $('result').hidden=false;$('export').disabled=false
   $('title').textContent=title
   if(source==='Wikimedia API'&&$('query').value.trim()===requested)$('query').value=title
   if(source==='Local CSV')$('query').value=''
-  $('period').textContent='Forecast dates · '+result.future[0].date+' to '+result.future[6].date
+  freshness(rows,today,source,data.snapshot)
   $('articleLink').hidden=source==='Local CSV'
   if(source!=='Local CSV')$('articleLink').href='https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'))
   window.dispatchEvent(new CustomEvent('article',{detail:source==='Local CSV'?null:title}))
-  $('source').textContent=(data.snapshot?'Offline snapshot':source)+' · '+fmt(rows.length)+' days through '+rows.at(-1)[0]+(today?' UTC · '+result.bridge.length+' estimated gap days · ranges based on historical one-week errors':' · CSV-relative forecast')
   $('status').textContent=''
   render()
  }catch(e){
@@ -107,12 +129,13 @@ async function load(title,source,get){
   }
  }finally{
   if(id===job){
+   $('refresh').disabled=false
    $('export').disabled=!result
    $('result').removeAttribute('aria-busy')
   }
  }
 }
-function saved(name){
+function saved(name,preserve=false){
  $('query').value=name
  return load(name,'Wikimedia API',async()=>{
   try{return await lookup(name)}
@@ -120,7 +143,11 @@ function saved(name){
    if(!Object.hasOwn(pages,name))throw error
    return {title:name,rows:pages[name],snapshot:true}
   }
- })
+ },preserve)
+}
+$('refresh').onclick=()=>{
+ const title=activeArticle
+ if(title)load(title,'Wikimedia API',()=>lookup(title),true)
 }
 function rollover(){
  if(!activeArticle||document.hidden||activeDay===calendarDate()||$('result').hasAttribute('aria-busy'))return
@@ -128,7 +155,7 @@ function rollover(){
  activeArticle=null
  $('result').hidden=true
  result=null
- saved(title)
+ saved(title,true)
 }
 document.addEventListener('visibilitychange',rollover)
 setInterval(rollover,60000)

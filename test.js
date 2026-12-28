@@ -52,6 +52,14 @@ const resolved=await lookup('Youtube',async url=>{
 assert.equal(resolved.title,'YouTube')
 assert.deepEqual(resolved.rows,[['2026-12-23',39326]])
 assert(requests[1].includes('/YouTube/daily/'))
+assert(requests[1].endsWith('/20261224'), 'Request the most recent complete UTC day')
+const boundary=await lookup('Mumbai',async(url,options)=>{
+ assert.equal(options.cache,'no-cache')
+ if(url.includes('w/api.php'))return {ok:true,json:async()=>({query:{pages:[{title:'Mumbai',ns:0,pageid:1}]}})}
+ assert(url.endsWith('/20261231'))
+ return {ok:true,json:async()=>({items:[{timestamp:'2026123100',views:10}]})}
+},Date.UTC(2027,0,1,0,1))
+assert.deepEqual(boundary.rows,[['2026-12-31',10]])
 await assert.rejects(lookup('missing',async()=>({ok:true,json:async()=>({query:{pages:[{missing:true}]}})})),/No matching/)
 await assert.rejects(lookup('A',async()=>({ok:false})),/verify/)
 console.log('Canonical page resolution, links and missing articles passed')
